@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>户籍查档工具箱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        /* 验证页容器 */
+        .verify-container {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+        .verify-container h1 {
+            font-size: 26px;
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .verify-container .sub-title {
+            color: #718096;
+            text-align: center;
+            margin-bottom: 35px;
+            font-size: 15px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            color: #4a5568;
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        #cardInput {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        #cardInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+        .btn-verify {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+        }
+        .btn-verify:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-get {
+            background: #48bb78;
+            color: #ffffff;
+        }
+        .btn-get:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        .tip {
+            text-align: center;
+            font-size: 13px;
+            color: #a0aec0;
+            margin-top: 20px;
+        }
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 0.5s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* 功能页容器 */
+        .func-container {
+            display: none;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px 25px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .func-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .func-header h2 {
+            font-size: 22px;
+            color: #2d3748;
+            font-weight: 700;
+        }
+        .expire-time {
+            font-size: 12px;
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        .func-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .func-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            padding: 20px 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .func-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+        /* 消息提示 */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffffff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 999;
+            display: none;
+        }
+        /* 返回按钮样式（和原有风格完全一致） */
+        .btn-back {
+            background: #667eea;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- 验证页 -->
+    <div class="verify-container" id="verifyPage">
+        <h1>户籍查档工具箱</h1>
+        <p class="sub-title">请输入专属卡密验证使用</p>
+        <div class="input-group">
+            <label>卡密</label>
+            <input type="text" id="cardInput" placeholder="请输入卡密（如XIAO01SHEN095UY01）">
+        </div>
+        <button class="btn btn-verify" onclick="checkCard()">验证卡密</button>
+        <button class="btn btn-get" onclick="getCard()">获取卡密</button>
+        <p class="tip">内置QQ号查档、全家大头、手机号出户籍等功能</p>
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="color:#667eea; font-size:14px;">验证中...</p>
+        </div>
+    </div>
+
+    <!-- 功能页 -->
+    <div class="func-container" id="funcPage">
+        <div class="func-header">
+            <h2>工具箱功能</h2>
+            <div style="display:flex;gap:8px;align-items:center">
+                <button class="btn-back" onclick="goBack()">返回</button>
+                <div class="expire-time" id="expireTime">卡密剩余时间：--</div>
+            </div>
+        </div>
+        <div class="func-grid">
+            <div class="func-item">QQ号查档</div>
+            <div class="func-item">全家大头</div>
+            <div class="func-item">手机号出户籍</div>
+            <div class="func-item">更多功能</div>
+        </div>
+    </div>
+
+    <!-- 提示框 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 10个正版卡密
+        const validCardCodes = [
+            "XIAO01SHEN095UY01",
+            "XIAO02SHEN106UY02",
+            "XIAO03SHEN117UY03",
+            "XIAO04SHEN128UY04",
+            "XIAO05SHEN139UY05",
+            "XIAO06SHEN141UY06",
+            "XIAO07SHEN152UY07",
+            "XIAO08SHEN163UY08",
+            "XIAO09SHEN174UY09",
+            "XIAO10SHEN185UY10"
+        ];
+
+        // 本地存储
+        const store = localStorage.getItem("cardRecords") ? JSON.parse(localStorage.getItem("cardRecords")) : {};
+        const verifyPage = document.getElementById("verifyPage");
+        const funcPage = document.getElementById("funcPage");
+        const loading = document.getElementById("loading");
+        const toast = document.getElementById("toast");
+
+        // 设备ID
+        function getDeviceId() {
+            let d = localStorage.getItem("deviceId");
+            if(!d){ d=Math.random().toString(36).slice(2); localStorage.setItem("deviceId",d) }
+            return d;
+        }
+
+        // 模拟IP
+        function getFakeIp(){
+            let ip = localStorage.getItem("fakeIp");
+            if(!ip){ ip="IP_"+Math.random().toString(36).slice(2); localStorage.setItem("fakeIp",ip) }
+            return ip;
+        }
+
+        // 提示框
+        function showToast(msg, type = "info") {
+            toast.textContent = msg;
+            toast.style.display = "block";
+            if(type === "error") toast.style.background = "rgba(239, 68, 68, 0.9)";
+            if(type === "success") toast.style.background = "rgba(16, 185, 129, 0.9)";
+            setTimeout(() => { toast.style.display = "none"; }, 2500);
+        }
+
+        // 格式化剩余时间
+        function formatExpireTime(expireMs) {
+            const now = Date.now();
+            const diff = expireMs - now;
+            if(diff <= 0) return "已过期";
+            const days = Math.floor(diff / (1000*60*60*24));
+            const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+            return `${days}天${hours}小时`;
+        }
+
+        // 返回按钮（0.5秒后返回验证页，同时隐藏加载动画）
+        function goBack(){
+            setTimeout(() => {
+                funcPage.style.display = "none";
+                verifyPage.style.display = "block";
+                loading.style.display = "none"; // 修复：返回时强制关闭加载动画
+            }, 500);
+        }
+
+        // 验证卡密
+        function checkCard() {
+            const inputCode = document.getElementById("cardInput").value.trim().toUpperCase();
+            if (!inputCode) {
+                showToast("⚠️ 请输入卡密", "error");
+                return;
+            }
+            if (!validCardCodes.includes(inputCode)) {
+                showToast("❌ 卡密无效", "error");
+                document.getElementById("cardInput").value = "";
+                return;
+            }
+
+            const now = Date.now();
+            const device = getDeviceId();
+            const ip = getFakeIp();
+
+            // 已使用
+            if(store[inputCode]) {
+                const record = store[inputCode];
+                if(record.device !== device || record.ip !== ip) {
+                    showToast("❌ 该卡密已被他人使用", "error");
+                    return;
+                }
+                if(now > record.expire) {
+                    showToast("❌ 卡密已过期", "error");
+                    return;
+                }
+                // 验证成功
+                loading.style.display = "block";
+                setTimeout(() => {
+                    verifyPage.style.display = "none";
+                    funcPage.style.display = "block";
+                    loading.style.display = "none"; // 修复：验证成功后关闭加载动画
+                    document.getElementById("expireTime").textContent = `卡密剩余时间：${formatExpireTime(record.expire)}`;
+                    showToast("✅ 验证成功", "success");
+                }, 500);
+                return;
+            }
+
+            // 首次激活
+            store[inputCode] = {
+                device: device,
+                ip: ip,
+                expire: now + 365*24*60*60*1000 // 1年
+            };
+            localStorage.setItem("cardRecords", JSON.stringify(store));
+            loading.style.display = "block";
+            setTimeout(() => {
+                verifyPage.style.display = "none";
+                funcPage.style.display = "block";
+                loading.style.display = "none"; // 修复：激活成功后关闭加载动画
+                document.getElementById("expireTime").textContent = `卡密剩余时间：365天0小时`;
+                showToast("✅ 卡密激活成功", "success");
+            }, 500);
+        }
+
+        // 获取卡密
+        function getCard() {
+            window.open("https://new.818fka.com/item/ex70k9", "_blank");
+        }
+
+        // 回车验证
+        document.getElementById("cardInput").addEventListener("keydown", (e) => {
+            if(e.key === "Enter") checkCard();
+        });
+
+        // 页面加载时检查是否已有激活卡密
+        window.onload = () => {
+            const activeCard = Object.keys(store).find(key => {
+                const r = store[key];
+                return r.device === getDeviceId() && r.ip === getFakeIp() && Date.now() < r.expire;
+            });
+            if(activeCard) {
+                verifyPage.style.display = "none";
+                funcPage.style.display = "block";
+                loading.style.display = "none"; // 修复：页面加载时关闭加载动画
+                document.getElementById("expireTime").textContent = `卡密剩余时间：${formatExpireTime(store[activeCard].expire)}`;
+            }
+        };
+    </script>
+</body>
+</html>
